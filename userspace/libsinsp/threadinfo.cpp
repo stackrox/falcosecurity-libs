@@ -69,6 +69,7 @@ libsinsp::state::static_struct::field_infos sinsp_threadinfo::get_static_fields(
 	DEFINE_STATIC_FIELD(ret, self, m_comm, "comm");
 	DEFINE_STATIC_FIELD(ret, self, m_exe, "exe");
 	DEFINE_STATIC_FIELD(ret, self, m_exepath, "exe_path");
+	DEFINE_STATIC_FIELD(ret, self, m_exepath_resolved, "exe_path_resolved");
 	DEFINE_STATIC_FIELD(ret, self, m_exe_writable, "exe_writable");
 	DEFINE_STATIC_FIELD(ret, self, m_exe_upper_layer, "exe_upper_layer");
 	DEFINE_STATIC_FIELD(ret, self, m_exe_lower_layer, "exe_lower_layer");
@@ -333,8 +334,10 @@ void sinsp_threadinfo::init(const scap_threadinfo& pinfo, const bool can_load_en
 
 	m_comm = pinfo.comm;
 	m_exe = pinfo.exe;
-	/* The exepath is extracted from `/proc/pid/exe`. */
+	/* The exepath is extracted from `/proc/pid/exe`, which is already
+	 * symlink-resolved. */
 	set_exepath(std::string(pinfo.exepath));
+	set_exepath_resolved(std::string(pinfo.exepath));
 	m_exe_writable = pinfo.exe_writable;
 	m_exe_upper_layer = pinfo.exe_upper_layer;
 	m_exe_lower_layer = pinfo.exe_lower_layer;
@@ -400,6 +403,10 @@ std::string sinsp_threadinfo::get_exe() const {
 
 std::string sinsp_threadinfo::get_exepath() const {
 	return m_exepath;
+}
+
+std::string sinsp_threadinfo::get_exepath_resolved() const {
+	return m_exepath_resolved;
 }
 
 void sinsp_threadinfo::set_args(const char* args, size_t len) {
@@ -971,13 +978,24 @@ void sinsp_threadinfo::strvec_to_iovec(const std::vector<std::string>& strs,
 	}
 }
 
-void sinsp_threadinfo::set_exepath(std::string&& exepath) {
+namespace {
+void strip_deleted_suffix(std::string& path) {
 	constexpr char suffix[] = " (deleted)";
 	constexpr size_t suffix_len = sizeof(suffix) - 1;  // Exclude null terminator
 
-	m_exepath = exepath;
-	if(m_exepath.size() > suffix_len &&
-	   m_exepath.compare(m_exepath.size() - suffix_len, suffix_len, suffix) == 0) {
-		m_exepath.resize(m_exepath.size() - suffix_len);
+	if(path.size() > suffix_len &&
+	   path.compare(path.size() - suffix_len, suffix_len, suffix) == 0) {
+		path.resize(path.size() - suffix_len);
 	}
+}
+}  // namespace
+
+void sinsp_threadinfo::set_exepath(std::string&& exepath) {
+	m_exepath = std::move(exepath);
+	strip_deleted_suffix(m_exepath);
+}
+
+void sinsp_threadinfo::set_exepath_resolved(std::string&& exepath_resolved) {
+	m_exepath_resolved = std::move(exepath_resolved);
+	strip_deleted_suffix(m_exepath_resolved);
 }
