@@ -971,6 +971,7 @@ void sinsp_parser::parse_clone_exit_caller(sinsp_evt &evt,
 	if(valid_caller) {
 		/* We should trust the info we obtain from the caller, if it is valid */
 		child_tinfo->set_exepath(std::string(caller_tinfo->m_exepath));
+
 		child_tinfo->set_exepath_resolved(std::string(caller_tinfo->m_exepath_resolved));
 
 		child_tinfo->m_exe_writable = caller_tinfo->m_exe_writable;
@@ -1231,6 +1232,7 @@ void sinsp_parser::parse_clone_exit_child(sinsp_evt &evt, sinsp_parser_verdict &
 		 */
 
 		child_tinfo->set_exepath(std::string(lookup_tinfo->m_exepath));
+
 		child_tinfo->set_exepath_resolved(std::string(lookup_tinfo->m_exepath_resolved));
 
 		child_tinfo->m_exe_writable = lookup_tinfo->m_exe_writable;
