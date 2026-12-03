@@ -978,8 +978,7 @@ void sinsp_threadinfo::strvec_to_iovec(const std::vector<std::string>& strs,
 	}
 }
 
-namespace {
-void strip_deleted_suffix(std::string& path) {
+static void strip_deleted_suffix(std::string& path) {
 	constexpr char suffix[] = " (deleted)";
 	constexpr size_t suffix_len = sizeof(suffix) - 1;  // Exclude null terminator
 
@@ -988,7 +987,6 @@ void strip_deleted_suffix(std::string& path) {
 		path.resize(path.size() - suffix_len);
 	}
 }
-}  // namespace
 
 void sinsp_threadinfo::set_exepath(std::string&& exepath) {
 	m_exepath = std::move(exepath);
