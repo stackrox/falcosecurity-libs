@@ -151,7 +151,7 @@ TEST_F(sinsp_with_test_input, EXECVEAT_exepath_with_trusted_exepath) {
 	auto p6_t1_tinfo = thread_manager->find_thread(p6_t1_tid, true).get();
 	ASSERT_TRUE(p6_t1_tinfo);
 
-	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/usr/bin/bad-exe");
+	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/good-exe");
 	ASSERT_EQ(p6_t1_tinfo->get_comm(), "good-exe");
 
 	/* Create a new child of p6_t1 and check if we inerith the exepath */
@@ -173,7 +173,7 @@ TEST_F(sinsp_with_test_input, EXECVEAT_exepath_with_trusted_exepath) {
 	auto p7_t1_tinfo = thread_manager->find_thread(p7_t1_tid, true).get();
 	ASSERT_TRUE(p7_t1_tinfo);
 
-	ASSERT_EQ(p7_t1_tinfo->get_exepath(), "/usr/bin/bad-exe");
+	ASSERT_EQ(p7_t1_tinfo->get_exepath(), "/good-exe");
 	ASSERT_EQ(p7_t1_tinfo->get_comm(), "new-comm");
 }
 

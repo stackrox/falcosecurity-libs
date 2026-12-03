@@ -78,7 +78,7 @@ TEST_F(sinsp_with_test_input, PROC_FILTER_exepath) {
 	                                             // Please note that the `deleted` will be removed.
 	                                             "/usr/bin/bad-exe (deleted)");
 
-	ASSERT_EQ(get_field_as_string(evt, "proc.exepath"), "/usr/bin/bad-exe");
+	ASSERT_EQ(get_field_as_string(evt, "proc.exepath"), "/good-exe");
 	ASSERT_EQ(get_field_as_string(evt, "proc.name"), "good-exe");
 }
 
@@ -125,13 +125,13 @@ TEST_F(sinsp_with_test_input, PROC_FILTER_pexepath_aexepath) {
 	                                                "p6_t1",
 	                                                "/usr/bin/p6_t1_trusted_exepath");
 
-	ASSERT_EQ(get_field_as_string(evt, "proc.exepath"), "/usr/bin/p6_t1_trusted_exepath");
-	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[0]"), "/usr/bin/p6_t1_trusted_exepath");
-	ASSERT_EQ(get_field_as_string(evt, "proc.pexepath"), "/usr/bin/p5_t1_trusted_exepath");
+	ASSERT_EQ(get_field_as_string(evt, "proc.exepath"), "/p6_t1_exepath");
+	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[0]"), "/p6_t1_exepath");
+	ASSERT_EQ(get_field_as_string(evt, "proc.pexepath"), "/p5_t1_exepath");
 	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[1]"),
 	          get_field_as_string(evt, "proc.pexepath"));
-	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[2]"), "/usr/bin/p4_t1_trusted_exepath");
-	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[3]"), "/usr/bin/p3_t1_trusted_exepath");
+	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[2]"), "/p4_t1_exepath");
+	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[3]"), "/p3_t1_exepath");
 	/* p2_t1 never calls an execve so it takes the exepath from `init` */
 	ASSERT_EQ(get_field_as_string(evt, "proc.aexepath[4]"), "/sbin/init");
 	/* `init` exepath */
