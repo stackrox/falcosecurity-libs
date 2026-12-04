@@ -41,16 +41,6 @@ limitations under the License.
 #include <libsinsp/user.h>
 #include <libsinsp/packed_data.h>
 
-/*
- * TODO: Trusted exepath is temporary disabled due to it's impact on builtin
- * policies. Enable as soon as possible.
- */
-#if defined(ENABLE_TRUSTED_EXEPATH)
-#define USE_TRUSTED_EXEPATH true
-#else
-#define USE_TRUSTED_EXEPATH false
-#endif
-
 sinsp_parser::sinsp_parser(const sinsp_mode &sinsp_mode,
                            const scap_machine_info *const &machine_info,
                            const std::vector<std::string> &event_sources,
@@ -982,6 +972,8 @@ void sinsp_parser::parse_clone_exit_caller(sinsp_evt &evt,
 		/* We should trust the info we obtain from the caller, if it is valid */
 		child_tinfo->set_exepath(std::string(caller_tinfo->m_exepath));
 
+		child_tinfo->set_exepath_resolved(std::string(caller_tinfo->m_exepath_resolved));
+
 		child_tinfo->m_exe_writable = caller_tinfo->m_exe_writable;
 
 		child_tinfo->m_exe_upper_layer = caller_tinfo->m_exe_upper_layer;
@@ -1240,6 +1232,8 @@ void sinsp_parser::parse_clone_exit_child(sinsp_evt &evt, sinsp_parser_verdict &
 		 */
 
 		child_tinfo->set_exepath(std::string(lookup_tinfo->m_exepath));
+
+		child_tinfo->set_exepath_resolved(std::string(lookup_tinfo->m_exepath_resolved));
 
 		child_tinfo->m_exe_writable = lookup_tinfo->m_exe_writable;
 
@@ -1561,13 +1555,16 @@ void sinsp_parser::parse_execve_exit(sinsp_evt &evt, sinsp_parser_verdict &verdi
 		evt.get_tinfo()->m_tty = tty_param->as<uint32_t>();
 	}
 
-	// Set the exepath.
-	if(USE_TRUSTED_EXEPATH && !evt.get_param(27)->empty()) {
+	// Set the resolved exepath (kernel-resolved, symlink-free).
+	if(!evt.get_param(27)->empty()) {
 		/* Parameter 28: trusted_exepath (type: PT_FSPATH) */
-		evt.get_tinfo()->set_exepath(evt.get_param(27)->as<std::string>());
-	} else {
-		/* ONLY VALID FOR OLD SCAP-FILES:
-		 * In older event versions we can only rely on our userspace reconstruction
+		evt.get_tinfo()->set_exepath_resolved(evt.get_param(27)->as<std::string>());
+	}
+
+	// Set the exepath (the path as invoked by the caller), reconstructed in
+	// userspace from the enter event arguments.
+	{
+		/* In older event versions we can only rely on our userspace reconstruction
 		 */
 
 		bool exepath_set = false;

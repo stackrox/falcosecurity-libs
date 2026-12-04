@@ -151,7 +151,8 @@ TEST_F(sinsp_with_test_input, EXECVE_exepath_with_trusted_exepath) {
 	auto p6_t1_tinfo = thread_manager->find_thread(p6_t1_tid, true).get();
 	ASSERT_TRUE(p6_t1_tinfo);
 
-	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/usr/bin/bad-exe");
+	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/good-exe");
+	ASSERT_EQ(p6_t1_tinfo->get_exepath_resolved(), "/usr/bin/bad-exe");
 	ASSERT_EQ(p6_t1_tinfo->get_comm(), "good-exe");
 
 	/* Create a new child of p6_t1 and check if we inerith the exepath */
@@ -173,8 +174,84 @@ TEST_F(sinsp_with_test_input, EXECVE_exepath_with_trusted_exepath) {
 	auto p7_t1_tinfo = thread_manager->find_thread(p7_t1_tid, true).get();
 	ASSERT_TRUE(p7_t1_tinfo);
 
-	ASSERT_EQ(p7_t1_tinfo->get_exepath(), "/usr/bin/bad-exe");
+	ASSERT_EQ(p7_t1_tinfo->get_exepath(), "/good-exe");
+	ASSERT_EQ(p7_t1_tinfo->get_exepath_resolved(), "/usr/bin/bad-exe");
 	ASSERT_EQ(p7_t1_tinfo->get_comm(), "new-comm");
+}
+
+TEST_F(sinsp_with_test_input, EXECVE_exepath_without_kernel_resolved_path) {
+	DEFAULT_TREE
+
+	/* Now we call an execve on p6_t1 with no kernel-resolved path */
+	generate_execve_enter_and_exit_event(0,
+	                                     p6_t1_tid,
+	                                     p6_t1_tid,
+	                                     p6_t1_pid,
+	                                     p6_t1_ptid,
+	                                     "/good-exe",
+	                                     "good-exe",
+	                                     "");
+
+	auto p6_t1_tinfo = m_inspector.m_thread_manager->find_thread(p6_t1_tid, true).get();
+	ASSERT_TRUE(p6_t1_tinfo);
+
+	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/good-exe");
+	ASSERT_EQ(p6_t1_tinfo->get_exepath_resolved(), "");
+}
+
+TEST_F(sinsp_with_test_input, EXECVE_exepath_resolved_strips_deleted_suffix) {
+	DEFAULT_TREE
+
+	/* The kernel reports deleted executables with a " (deleted)" suffix. */
+	generate_execve_enter_and_exit_event(0,
+	                                     p6_t1_tid,
+	                                     p6_t1_tid,
+	                                     p6_t1_pid,
+	                                     p6_t1_ptid,
+	                                     "/good-exe",
+	                                     "good-exe",
+	                                     "/usr/bin/bad-exe (deleted)");
+
+	auto p6_t1_tinfo = m_inspector.m_thread_manager->find_thread(p6_t1_tid, true).get();
+	ASSERT_TRUE(p6_t1_tinfo);
+
+	ASSERT_EQ(p6_t1_tinfo->get_exepath(), "/good-exe");
+	ASSERT_EQ(p6_t1_tinfo->get_exepath_resolved(), "/usr/bin/bad-exe");
+}
+
+TEST_F(sinsp_with_test_input, EXECVE_exepath_resolved_strips_deleted_suffix_for_child) {
+	DEFAULT_TREE
+
+	generate_execve_enter_and_exit_event(0,
+	                                     p6_t1_tid,
+	                                     p6_t1_tid,
+	                                     p6_t1_pid,
+	                                     p6_t1_ptid,
+	                                     "/good-exe",
+	                                     "good-exe",
+	                                     "/usr/bin/bad-exe (deleted)");
+
+	/* Create a new child of p6_t1 and check that it inherits the stripped path. */
+	int64_t p7_t1_tid = 100;
+	int64_t p7_t1_pid = 100;
+	int64_t p7_t1_ptid = p6_t1_tid;
+	int64_t p7_t1_vtid = 20;
+	int64_t p7_t1_vpid = 20;
+
+	generate_clone_x_event(0,
+	                       p7_t1_tid,
+	                       p7_t1_pid,
+	                       p7_t1_ptid,
+	                       PPM_CL_CHILD_IN_PIDNS,
+	                       p7_t1_vtid,
+	                       p7_t1_vpid,
+	                       "new-comm");
+
+	auto p7_t1_tinfo = m_inspector.m_thread_manager->find_thread(p7_t1_tid, true).get();
+	ASSERT_TRUE(p7_t1_tinfo);
+
+	ASSERT_EQ(p7_t1_tinfo->get_exepath(), "/good-exe");
+	ASSERT_EQ(p7_t1_tinfo->get_exepath_resolved(), "/usr/bin/bad-exe");
 }
 
 TEST_F(sinsp_with_test_input, EXECVE_check_pgid_population) {
