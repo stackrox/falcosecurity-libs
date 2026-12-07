@@ -199,6 +199,24 @@ TEST_F(sinsp_with_test_input, EXECVE_exepath_without_kernel_resolved_path) {
 	ASSERT_EQ(p6_t1_tinfo->get_exepath_resolved(), "");
 }
 
+TEST_F(sinsp_with_test_input, EXECVE_clears_resolved_exepath_when_kernel_provides_none) {
+	add_default_init_thread();
+	open_inspector();
+
+	auto init_tinfo = m_inspector.m_thread_manager->find_thread(INIT_TID, true).get();
+	ASSERT_NE(init_tinfo, nullptr);
+	ASSERT_EQ(init_tinfo->get_exepath_resolved(), "/sbin/init");
+
+	/* Param 27 is a true empty parameter (not an empty string), so the parser
+	 * must clear the resolved path left over from the previous image. */
+	generate_execve_exit_event_with_empty_params(INIT_PID, "/new-exe", "new-exe");
+
+	init_tinfo = m_inspector.m_thread_manager->find_thread(INIT_TID, true).get();
+	ASSERT_NE(init_tinfo, nullptr);
+	ASSERT_EQ(init_tinfo->get_exepath(), "/new-exe");
+	ASSERT_EQ(init_tinfo->get_exepath_resolved(), "");
+}
+
 TEST_F(sinsp_with_test_input, EXECVE_exepath_resolved_strips_deleted_suffix) {
 	DEFAULT_TREE
 

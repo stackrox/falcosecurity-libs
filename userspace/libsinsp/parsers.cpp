@@ -1555,10 +1555,14 @@ void sinsp_parser::parse_execve_exit(sinsp_evt &evt, sinsp_parser_verdict &verdi
 		evt.get_tinfo()->m_tty = tty_param->as<uint32_t>();
 	}
 
-	// Set the resolved exepath (kernel-resolved, symlink-free).
+	// Set the resolved exepath (kernel-resolved, symlink-free). A successful
+	// exec replaces the process image, so clear any previous value when the
+	// kernel does not provide a new one.
 	if(!evt.get_param(27)->empty()) {
 		/* Parameter 28: trusted_exepath (type: PT_FSPATH) */
 		evt.get_tinfo()->set_exepath_resolved(evt.get_param(27)->as<std::string>());
+	} else {
+		evt.get_tinfo()->set_exepath_resolved("");
 	}
 
 	// Set the exepath (the path as invoked by the caller), reconstructed in
